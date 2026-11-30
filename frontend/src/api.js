@@ -3,6 +3,9 @@
 
 const TOKEN_KEY = 'ajiraguide.token'
 
+// Demo builds (vite --mode demo) answer every call from a recording; see src/demo/.
+const DEMO = import.meta.env.MODE === 'demo'
+
 export function getToken() {
   try {
     return localStorage.getItem(TOKEN_KEY)
@@ -45,6 +48,7 @@ function setWaking(waking) {
 // signed-out visitor opens the app, so the server starts while they type. Any
 // answer will do (it is 401 without a token), so nothing is read or reported.
 export function wake() {
+  if (DEMO) return
   fetch('/api/auth/me/').catch(() => {})
 }
 
@@ -99,9 +103,25 @@ function describe(status, data) {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+// A 401 ends the session, as the server no longer accepts the token.
+function settle(status, data, token) {
+  if (status === 401) {
+    setToken(null)
+    if (token) window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
+  }
+  if (status >= 400) throw new ApiError(status, data)
+  return data
+}
+
 async function request(method, path, body) {
-  const headers = { 'Content-Type': 'application/json' }
   const token = getToken()
+  if (DEMO) {
+    const { respond } = await import('./demo/index.js')
+    const { status, data } = await respond(method, path, body, token)
+    return settle(status, data, token)
+  }
+
+  const headers = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Token ${token}`
 
   for (let attempt = 0; ; attempt++) {
@@ -124,12 +144,7 @@ async function request(method, path, body) {
     setWaking(false)
 
     const data = response.status === 204 ? null : await response.json().catch(() => null)
-    if (response.status === 401) {
-      setToken(null)
-      if (token) window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
-    }
-    if (!response.ok) throw new ApiError(response.status, data)
-    return data
+    return settle(response.status, data, token)
   }
 }
 
