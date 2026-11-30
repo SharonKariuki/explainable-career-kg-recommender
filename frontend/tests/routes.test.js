@@ -73,3 +73,10 @@ test('a page marks the link it belongs under', () => {
   assert.equal(activeLink('/planets', links), null)
   assert.equal(activeLink('/settings', links), null)
 })
+
+test('the password reset pages are open to visitors and the link carries its uid and token', () => {
+  assert.deepEqual([resolve('/forgot-password').name, resolve('/forgot-password').open], ['forgot', true])
+  const link = resolve('/reset-password/MQ/cz8k1a-0f9e8d7c6b5a4')
+  assert.deepEqual([link.name, link.open, link.params], ['reset', true, { uid: 'MQ', token: 'cz8k1a-0f9e8d7c6b5a4' }])
+  assert.equal(resolve('/reset-password/MQ').name, 'not-found')
+})

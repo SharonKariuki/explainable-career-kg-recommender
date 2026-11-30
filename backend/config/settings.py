@@ -58,7 +58,23 @@ INSTALLED_APPS = [
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    # Per IP address, for the password reset endpoints only (core.views.PasswordResetThrottle).
+    'DEFAULT_THROTTLE_RATES': {'password_reset': os.environ.get('PASSWORD_RESET_RATE', '20/hour')},
 }
+
+# Password reset emails (core.password_reset). Without EMAIL_HOST, emails are printed to the
+# server's console instead of sent. FRONTEND_URL is where the reset link points.
+FRONTEND_URL = os.environ.get('FRONTEND_URL') or 'http://localhost:5173'
+PASSWORD_RESET_TIMEOUT = 60 * 60  # a reset link works for one hour
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_BACKEND = ('django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
+                 else 'django.core.mail.backends.console.EmailBackend')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT') or 587)
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'true').lower() == 'true'
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER or 'AjiraGuide <noreply@localhost>'
 
 # OAuth client id from Google Cloud Console; Google sign-in is off while it is blank.
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')

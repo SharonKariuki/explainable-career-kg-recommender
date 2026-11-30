@@ -101,7 +101,30 @@ In Google Cloud Console > **APIs & Services**:
    While it is **Testing**, only listed test users can sign in. Sign-in asks
    only for name and email, which needs no Google review.
 
-## 6. Administrators
+## 6. Password reset emails
+
+"Forgot password?" emails a one-hour reset link. Without `EMAIL_HOST` the API
+only prints the email to its log, so set up a sender. With Gmail:
+
+1. On the sending Google account, turn on 2-Step Verification, then create an
+   **App password** at https://myaccount.google.com/apppasswords.
+2. Add the settings to the API:
+
+```bash
+az containerapp secret set -n ajiraguide-api -g ajiraguide --secrets email-password='<app password>'
+az containerapp update -n ajiraguide-api -g ajiraguide --set-env-vars \
+  EMAIL_HOST=smtp.gmail.com EMAIL_PORT=587 EMAIL_HOST_USER='<gmail address>' \
+  EMAIL_HOST_PASSWORD=secretref:email-password \
+  DEFAULT_FROM_EMAIL='AjiraGuide <gmail address>' \
+  FRONTEND_URL=https://explainable-career-kg-recommender.vercel.app
+```
+
+Check it by asking for a reset on the sign-in page with an account whose email
+you can read. Only accounts with an email saved can reset; the page answers the
+same either way, so it does not reveal which accounts exist. Requests are
+limited per IP address (`PASSWORD_RESET_RATE`, default `20/hour`).
+
+## 7. Administrators
 
 The admin site is at `https://<api host>/admin/` (the Azure address, not the
 Vercel one). It manages users and their profiles, shows the careers and skills

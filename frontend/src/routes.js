@@ -8,6 +8,11 @@ const CODE = '([\\w.-]+)'
 const ROUTES = [
   { name: 'signin', pattern: /^\/signin$/, title: 'Sign in', open: true },
   { name: 'signup', pattern: /^\/signup$/, title: 'Create your account', open: true },
+  { name: 'forgot', pattern: /^\/forgot-password$/, title: 'Reset your password', open: true },
+  {
+    name: 'reset', pattern: /^\/reset-password\/([\w-]+)\/([\w-]+)$/, params: ['uid', 'token'],
+    title: 'Choose a new password', open: true,
+  },
   { name: 'welcome', pattern: /^\/welcome$/, title: 'Welcome' },
   { name: 'home', pattern: /^\/home$/, title: 'Home' },
   { name: 'matches', pattern: /^\/matches$/, title: 'Matches' },

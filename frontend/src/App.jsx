@@ -129,7 +129,12 @@ function App() {
       <main className="auth">
         <WakingNotice />
         <ThemeToggle theme={theme} onToggle={toggleTheme} className="auth-theme" />
-        <AuthScreen mode={route.name === 'signup' ? 'register' : 'login'} onSignedIn={signedIn} notice={signedOutNotice} />
+        <AuthScreen
+          mode={{ signup: 'register', forgot: 'forgot', reset: 'reset' }[route.name] ?? 'login'}
+          resetLink={route.name === 'reset' ? route.params : null}
+          onSignedIn={signedIn}
+          notice={signedOutNotice}
+        />
       </main>
     )
   }

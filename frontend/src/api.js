@@ -62,6 +62,7 @@ export class ApiError extends Error {
 
 const FIELD_LABELS = {
   username: 'Username',
+  login: 'Username or email',
   password: 'Password',
   email: 'Email',
   current_password: 'Current password',
@@ -197,6 +198,16 @@ export const updateAccount = (changes) => request('PATCH', '/auth/me/', changes)
 // Changing the password replaces the token, signing out anyone holding the old one.
 export async function changePassword(currentPassword, newPassword) {
   const data = await request('POST', '/auth/password/', { current_password: currentPassword, new_password: newPassword })
+  setToken(data.token)
+  return data
+}
+
+// Emails a reset link to the account with this username or email; the answer is the same either way.
+export const requestPasswordReset = (loginName) => request('POST', '/auth/password/reset/', { login: loginName })
+
+// Sets a new password from a reset link's uid and token, and signs in.
+export async function resetPassword(uid, token, newPassword) {
+  const data = await request('POST', '/auth/password/reset/confirm/', { uid, token, new_password: newPassword })
   setToken(data.token)
   return data
 }

@@ -42,3 +42,23 @@ test('the welcome page greets by first name and leads to the profile', () => {
   assert.equal(html.match(/<li /g).length, 3)
   assert.match(html, /href="#\/profile"[^>]*>Add your skills/)
 })
+
+test('the sign-in form links to the password reset, and the sign-up form does not', () => {
+  assert.match(render(AuthScreen, { mode: 'login', onSignedIn() {} }), /href="#\/forgot-password"[^>]*>Forgot password\?/)
+  assert.doesNotMatch(render(AuthScreen, { mode: 'register', onSignedIn() {} }), /Forgot password/)
+})
+
+test('the forgot-password address asks for a username or email', () => {
+  const html = render(AuthScreen, { mode: 'forgot', onSignedIn() {} })
+  assert.match(html, /<h1>Reset your password<\/h1>/)
+  assert.match(html, /Username or email/)
+  assert.match(html, /Email me a link/)
+  assert.match(html, /Back to sign in/)
+})
+
+test('a reset link asks for the new password', () => {
+  const html = render(AuthScreen, { mode: 'reset', resetLink: { uid: 'MQ', token: 'abc-123' }, onSignedIn() {} })
+  assert.match(html, /<h1>Choose a new password<\/h1>/)
+  assert.match(html, /autocomplete="new-password"/i)
+  assert.match(html, /Save password and sign in/)
+})
