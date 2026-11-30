@@ -843,6 +843,7 @@ select.field { appearance: auto; }
 .auth-card { padding: 22px 20px; }
 .auth-card h1 { font-size: 24px; letter-spacing: -0.03em; }
 .auth-switch { text-align: center; }
+.auth-forgot { margin: -4px 0 0; text-align: right; }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; }
 .auth-divider::before, .auth-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 /* Holds Google's button; the fixed height stops the card jumping while it loads. */

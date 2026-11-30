@@ -123,6 +123,22 @@ class AccountSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150, allow_blank=True, required=False)
 
 
+class PasswordResetRequestSerializer(serializers.Serializer):
+    login = serializers.CharField(max_length=254)
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    """Sets a new password from a reset link; the view finds the user from uid and token."""
+
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value):
+        validate_password(value, self.context['user'])
+        return value
+
+
 class PasswordChangeSerializer(serializers.Serializer):
     """Changes the password. An account made with Google has none yet, so it may set one without the current."""
 

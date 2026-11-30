@@ -1,15 +1,17 @@
 from rest_framework import status
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 
-from core import history, services
+from core import history, password_reset, services
 from core.models import RecommendationRun, SavedCareer, SkillProfile, SkillProgress
 from core.serializers import (
     AccountSerializer, DeleteAccountSerializer, GoogleLoginSerializer, LoginSerializer, PasswordChangeSerializer,
-    RegisterSerializer, SkillProfileSerializer, SkillProgressSerializer,
+    PasswordResetRequestSerializer, PasswordResetSerializer, RegisterSerializer, SkillProfileSerializer,
+    SkillProgressSerializer,
 )
 
 DEFAULT_TOP = 10
@@ -92,6 +94,39 @@ def change_password(request):
     user.save(update_fields=['password'])
     # A new token signs out anyone else holding the old one.
     Token.objects.filter(user=user).delete()
+    return token_response(user)
+
+
+class PasswordResetThrottle(AnonRateThrottle):
+    scope = 'password_reset'
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([PasswordResetThrottle])
+def request_password_reset(request):
+    """Emails a reset link to the account with this username or email, answering the same either way."""
+    serializer = PasswordResetRequestSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    password_reset.send_reset_emails(serializer.validated_data['login'])
+    return Response({'detail': password_reset.SENT})
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([PasswordResetThrottle])
+def reset_password(request):
+    """Sets a new password from a reset link and signs in; the link then stops working."""
+    user = password_reset.user_for(str(request.data.get('uid', '')), str(request.data.get('token', '')))
+    if user is None:
+        raise ValidationError({'detail': password_reset.INVALID_LINK})
+    serializer = PasswordResetSerializer(data=request.data, context={'user': user})
+    serializer.is_valid(raise_exception=True)
+    user.set_password(serializer.validated_data['new_password'])
+    user.save(update_fields=['password'])
+    Token.objects.filter(user=user).delete()  # signs out every session on the old password
     return token_response(user)
 
 

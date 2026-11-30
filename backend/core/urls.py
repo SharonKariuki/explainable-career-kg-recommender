@@ -9,6 +9,8 @@ urlpatterns = [
     path('auth/logout/', views.logout),
     path('auth/me/', views.me),
     path('auth/password/', views.change_password),
+    path('auth/password/reset/', views.request_password_reset),
+    path('auth/password/reset/confirm/', views.reset_password),
     path('profile/', views.profile),
     path('recommendations/', views.recommendations),
     path('recommendations/<str:career_code>/', views.recommendation_detail),

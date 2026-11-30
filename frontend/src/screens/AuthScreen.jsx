@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { googleLogin, login, register } from '../api.js'
+import { googleLogin, login, register, requestPasswordReset, resetPassword } from '../api.js'
 import { LogoTile } from '../components.jsx'
 import { Icon } from '../icons.jsx'
 import { navigate } from '../router.js'
@@ -60,9 +60,148 @@ function GoogleButton({ text, onCredential, onError }) {
   return <div ref={slot} className="google-btn" />
 }
 
-// mode: 'login' or 'register', from the address (#/signin or #/signup).
+function AuthCard({ title, subtitle, children }) {
+  return (
+    <div className="auth-panel">
+      <div className="auth-brand">
+        <LogoTile size={48} />
+        <span>AjiraGuide</span>
+      </div>
+      <section className="card auth-card">
+        <h1>{title}</h1>
+        <p className="subtitle">{subtitle}</p>
+        {children}
+      </section>
+    </div>
+  )
+}
+
+function FormError({ text }) {
+  return text ? <p className="state error" role="alert"><Icon name="alert" />{text}</p> : null
+}
+
+function BackToSignIn() {
+  return (
+    <p className="muted small auth-switch">
+      <button type="button" className="link" onClick={() => navigate('/signin')}>Back to sign in</button>
+    </p>
+  )
+}
+
+// #/forgot-password: asks for the username or email and says a link is on its way.
+function ForgotPassword() {
+  const [loginName, setLoginName] = useState('')
+  const [sent, setSent] = useState(null)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      setSent((await requestPasswordReset(loginName.trim())).detail)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (sent) {
+    return (
+      <AuthCard title="Check your email" subtitle={sent}>
+        <p className="muted small">
+          The link works for one hour. If nothing arrives in a few minutes, check your spam folder, or make sure
+          the email is the one saved on your account.
+        </p>
+        <BackToSignIn />
+      </AuthCard>
+    )
+  }
+  return (
+    <AuthCard
+      title="Reset your password"
+      subtitle="Enter your username or the email on your account, and we will email you a link to choose a new password."
+    >
+      <form onSubmit={submit} className="stack">
+        <label>
+          Username or email
+          <input
+            className="field"
+            value={loginName}
+            onChange={(e) => { setLoginName(e.target.value); setError(null) }}
+            autoComplete="username"
+            required
+          />
+        </label>
+        <FormError text={error} />
+        <button type="submit" className="btn primary block" disabled={busy}>
+          {busy ? 'Please wait…' : 'Email me a link'}
+        </button>
+      </form>
+      <BackToSignIn />
+    </AuthCard>
+  )
+}
+
+// #/reset-password/<uid>/<token>: the link from the email; a new password signs the user in.
+function ResetPassword({ uid, token, onSignedIn }) {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      onSignedIn(await resetPassword(uid, token, password), false)
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthCard title="Choose a new password" subtitle="Use at least 8 characters, and not one you use elsewhere.">
+      <form onSubmit={submit} className="stack">
+        <label>
+          New password
+          <input
+            className="field"
+            type="password"
+            value={password}
+            onChange={(e) => { setPassword(e.target.value); setError(null) }}
+            autoComplete="new-password"
+            required
+          />
+        </label>
+        <FormError text={error} />
+        <button type="submit" className="btn primary block" disabled={busy}>
+          {busy ? 'Please wait…' : 'Save password and sign in'}
+        </button>
+      </form>
+      {error && (
+        <p className="muted small auth-switch">
+          <button type="button" className="link" onClick={() => navigate('/forgot-password')}>Ask for a new link</button>
+        </p>
+      )}
+      <BackToSignIn />
+    </AuthCard>
+  )
+}
+
+// mode: 'login', 'register', 'forgot' or 'reset', from the address (#/signin, #/signup,
+// #/forgot-password, #/reset-password/<uid>/<token>; resetLink holds the last one's uid and token).
 // onSignedIn(account, isNew): isNew is true for an account made with the form just now.
-export default function AuthScreen({ mode = 'login', onSignedIn, notice = null }) {
+export default function AuthScreen({ mode = 'login', resetLink = null, onSignedIn, notice = null }) {
+  if (mode === 'forgot') return <ForgotPassword />
+  if (mode === 'reset') return <ResetPassword uid={resetLink?.uid} token={resetLink?.token} onSignedIn={onSignedIn} />
+  return <SignInOrRegister mode={mode} onSignedIn={onSignedIn} notice={notice} />
+}
+
+function SignInOrRegister({ mode, onSignedIn, notice }) {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
@@ -151,6 +290,11 @@ export default function AuthScreen({ mode = 'login', onSignedIn, notice = null }
               required
             />
           </label>
+          {!isRegister && (
+            <p className="small auth-forgot">
+              <a href="#/forgot-password">Forgot password?</a>
+            </p>
+          )}
           {error && (
             <p className="state error" role="alert">
               <Icon name="alert" />

@@ -297,6 +297,11 @@ export function createDemoServer(recording, storage) {
     if (key === 'POST /auth/register/') return register(body)
     if (key === 'POST /auth/login/') return login(body)
     if (key === 'POST /auth/google/') return googleLogin(body)
+    // No email leaves a demo, so a reset link can never be valid here.
+    if (key === 'POST /auth/password/reset/') {
+      return body?.login?.trim() ? ok({ detail: 'If an account matches, we have emailed it a link to choose a new password.' }) : invalid({ login: ['This field may not be blank.'] })
+    }
+    if (key === 'POST /auth/password/reset/confirm/') return invalid({ detail: 'This reset link is invalid or has expired. Ask for a new one.' })
 
     if (!state.account || !token || token !== state.token) {
       return fail(401, { detail: token ? 'Invalid token.' : 'Authentication credentials were not provided.' })
