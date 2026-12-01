@@ -73,7 +73,7 @@ export default function CareersScreen({ show: requested }) {
               <p className="result-summary clamp">{c.description}</p>
               <p className="career-meta">
                 {c.match ? (
-                  <Pill tone="match">Your match #{c.match.rank} · {c.match.score.toFixed(2)}</Pill>
+                  <Pill tone="match">Your match #{c.match.rank}</Pill>
                 ) : (
                   <Pill>Not linked to your skills</Pill>
                 )}

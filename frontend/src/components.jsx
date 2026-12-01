@@ -137,28 +137,13 @@ export function Meter({ label, value, weight }) {
   )
 }
 
-// The engine's plain fit label with the 0-1 match score beneath it. The label
-// carries the meaning in text, so colour is never the only cue.
-export function MatchBadge({ fit, score, top = false }) {
+// The engine's plain fit label. Students see the label, not the 0-1 score, which stays in the
+// career page's technical details. The label carries the meaning in text, so colour is never the only cue.
+export function MatchBadge({ fit }) {
   return (
     <div className="match-badge">
       <Pill tone={fit === 'strong' ? 'match' : 'neutral'}>{fitLabel(fit)}</Pill>
-      <span className="match-badge-score">
-        <ScoreBar score={score} tone={top ? 'amber' : undefined} />
-        <span className="sub num">Match score {score.toFixed(2)}</span>
-      </span>
     </div>
-  )
-}
-
-// A 0-1 score as ten segments; any score above zero fills at least one.
-// tone="amber" is for the top match only.
-export function ScoreBar({ score, tone }) {
-  const filled = score > 0 ? Math.max(1, Math.round(score * 10)) : 0
-  return (
-    <span className={tone ? `seg-bar ${tone}` : 'seg-bar'} aria-hidden="true">
-      {Array.from({ length: 10 }, (_, i) => <i key={i} className={i < filled ? 'on' : ''} />)}
-    </span>
   )
 }
 

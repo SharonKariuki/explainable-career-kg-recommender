@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { getProgress, getRecommendations, getSaved } from '../api.js'
-import { EmptyState, Pill, Progress, ScoreBar, SkillChip, Status } from '../components.jsx'
+import { EmptyState, Pill, Progress, SkillChip, Status } from '../components.jsx'
 import { capitalise, displayName, fitLabel, planCounts, shownFit } from '../format.js'
 import { Icon } from '../icons.jsx'
 
@@ -218,11 +218,6 @@ export default function DashboardScreen({ user }) {
                 </ul>
               )}
               <div className="match-foot">
-                <span className="match-score">
-                  <b className="figure small num">{top.score.toFixed(2)}</b>
-                  <ScoreBar score={top.score} tone="amber" />
-                  <span className="sub">match score, 0 to 1</span>
-                </span>
                 <a className="tile-tag" href={`#/careers/${top.career_code}/fit`}>See why it fits</a>
               </div>
             </>
@@ -256,7 +251,6 @@ export default function DashboardScreen({ user }) {
                       <b>{r.title}</b>
                       <span className="sub">{capitalise(r.domain)}</span>
                     </span>
-                    <ScoreBar score={r.score} />
                     <Pill tone={shownFit(r) === 'strong' ? 'match' : 'neutral'}>{fitLabel(shownFit(r))}</Pill>
                   </a>
                 </li>
