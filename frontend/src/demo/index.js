@@ -9,9 +9,9 @@ try {
   // Private mode: the demo state lasts until reload.
 }
 
-const server = createDemoServer(recording, storage)
+const server = createDemoServer(recording, storage, { prepared: true })
 
-// Opening the app with ?demo-reset starts the demo again from no account.
+// Opening the app with ?demo-reset starts the demo again from the prepared account.
 const url = new URL(window.location.href)
 if (url.searchParams.has('demo-reset')) {
   server.reset()
