@@ -868,6 +868,14 @@ select.field { appearance: auto; }
 .illustrative { color: var(--muted); font-size: 12px; }
 .illustrative-note { margin: -6px 0 10px; color: var(--muted); font-size: 12px; }
 
+/* ---- About this career ---- */
+.about-career h3 { margin: 18px 0 6px; font-size: 15px; }
+.task-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; }
+.about-grid p { margin: 0 0 4px; }
+.about-career .chip a { color: inherit; }
+.about-source { margin-top: 12px; }
+
 /* ---- Why it fits ---- */
 .why-fits { display: grid; gap: 18px; }
 .why-part h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; }

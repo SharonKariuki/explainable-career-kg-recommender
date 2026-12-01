@@ -5,7 +5,11 @@ happens at startup (warm_up) rather than on a user's first request. After
 that, ranking a profile takes well under a second.
 """
 
+import json
 from dataclasses import asdict
+from functools import cache
+
+from pipeline import PROCESSED_DIR
 
 from recommender import evidence, presentation
 from recommender.engine import DEFAULT_PARAMS, get_engine
@@ -186,6 +190,9 @@ def catalogue():
     return sorted((career_summary(c) for c in kg().careers()), key=lambda c: c['title'])
 
 
+RELATED_CAREERS = 4
+
+
 def career_profile(career, matches=()):
     """What a career requires, most important first, marking skills the user's matches cover.
 
@@ -204,6 +211,28 @@ def career_profile(career, matches=()):
         'tools': [requirement_item(career, s, required[s], have) for s in tools[:SHOWN_TOOLS]],
         # Every required skill the user has, which the top lists above may leave out.
         'your_skills': [requirement_item(career, s, required[s], have) for s in ordered if s in have],
+        'about': career_about(career_code(career)),
+    }
+
+
+@cache
+def about_data():
+    """General career information from pipeline.about, keyed by code; empty before that step has run."""
+    path = PROCESSED_DIR / 'career_about.json'
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+
+
+def career_about(code):
+    """What a career involves, from O*NET and ESCO: tasks, job titles, preparation, knowledge
+    and related careers (with titles, for links). None when the data has no entry."""
+    about = about_data().get(code)
+    if about is None:
+        return None
+    related = [c for c in about['related'] if career_node_id(c)][:RELATED_CAREERS]
+    return {
+        **about,
+        'related': [{'career_code': c, 'title': kg().node(career_node_id(c))['label']} for c in related],
+        'sources': 'O*NET 31.0 and ESCO v1.1.0',
     }
 
 
