@@ -24,20 +24,20 @@ OUTPUT = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'demo' / 'recordi
 
 ACCOUNT = {'username': 'sharon.kariuki', 'name': 'Sharon Mugure Kariuki', 'email': 'sharon.kariuki@strathmore.edu'}
 
+# Only what the demo profile states: the degree, the field and the interest the student gave.
 BACKGROUND = {
     'education_level': 'bachelor',
     'field_of_study': 'Computer Science',
-    'interests': 'I enjoy building web applications and software, and analysing data to find insights.',
-    'experience': 'Final-year project: a web app with a Python backend and a SQL database. '
-                  'Internship analysing sales data with Python and SQL.',
+    'interests': 'Technology and computing',
+    'experience': '',
 }
 
 GENERAL_SKILLS = [
     'Python Programming', 'SQL', 'JavaScript', 'HTML', 'CSS', 'Data Structures and Algorithms',
     'Database Management', 'Statistics', 'Problem Solving', 'Git and Version Control', 'Linux',
-    'Networking Fundamentals', 'Machine Learning', 'Data Analysis',
+    'Machine Learning', 'Data Analysis', 'Software Development',
 ]
-SPECIFIC_SKILLS = ['pandas', 'scikit-learn', 'Django', 'React', 'PostgreSQL', 'Power BI', 'Docker']
+SPECIFIC_SKILLS = ['pandas', 'Scikit-learn', 'Power BI', 'PostgreSQL', 'Docker', 'React', 'Django']
 
 # The `top` values the screens ask for: recommendations page, dashboard, plan.
 TOPS = (10, 4, 3)

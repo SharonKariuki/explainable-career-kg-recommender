@@ -1,3 +1,5 @@
+import { buildCuratedStage } from './curatedStage.js'
+
 // Demo mode's stand-in for the Django API. It answers every request the app
 // makes from responses recorded from the real engine (backend: python manage.py
 // record_demo), and keeps the account, saved careers, progress and history in
@@ -8,7 +10,7 @@
 // a profile picks the stage from the skills entered and fills in the rest of
 // that stage's skills, so the profile, matches and explanations always agree.
 
-const STATE_KEY = 'ajiraguide.state.2'
+const STATE_KEY = 'ajiraguide.state.3'
 const DETAIL_MISSING = 'That career is not among your recommendations.'
 
 const ok = (data, status = 200) => ({ status, data })
@@ -47,10 +49,15 @@ export const DEMO_PASSWORD = 'AjiraGuide2026'
 
 const DAY = 24 * 60 * 60 * 1000
 
-// prepared: a new demo starts with the recorded account already set up (full profile, and a
-// snapshot for each stage, a day apart), rather than with no account.
-export function createDemoServer(recording, storage, { prepared = false } = {}) {
-  const general = new Set(recording.stages.general.profile.skills.map((s) => s.toLowerCase()))
+// prepared: a new demo starts with the recorded account already set up (full profile and one
+// snapshot of its matches), rather than with no account.
+// curated: ILLUSTRATIVE recommendations (src/demo/curated.js) that replace the engine's for the
+// recording's 'specific' stage, the prepared demo profile.
+export function createDemoServer(recording, storage, { prepared = false, curated = null } = {}) {
+  const stages = curated
+    ? { ...recording.stages, specific: buildCuratedStage(recording.stages.specific, curated, recording.skills) }
+    : recording.stages
+  const general = new Set(stages.general.profile.skills.map((s) => s.toLowerCase()))
   const specific = new Set(recording.specific_skills.map((s) => s.toLowerCase()))
   const skillLabels = new Map(recording.skills.map(([id, label]) => [id, label]))
 
@@ -62,7 +69,7 @@ export function createDemoServer(recording, storage, { prepared = false } = {}) 
       account: { ...recording.account, password: DEMO_PASSWORD, has_password: true, google: false, date_joined: at(3) },
       stage: 'specific',
       profileAt: at(1),
-      runs: [{ id: 2, stage: 'specific', created_at: at(1) }, { id: 1, stage: 'general', created_at: at(2) }],
+      runs: [{ id: 1, stage: 'specific', created_at: at(1) }],
     }
   }
 
@@ -90,7 +97,7 @@ export function createDemoServer(recording, storage, { prepared = false } = {}) 
     persist()
   }
 
-  const stage = () => recording.stages[state.stage]
+  const stage = () => stages[state.stage]
 
   function account() {
     const { username, name, email, has_password: hasPassword, google, date_joined: joined } = state.account
@@ -222,14 +229,14 @@ export function createDemoServer(recording, storage, { prepared = false } = {}) 
   function runDetail(index) {
     const run = state.runs[index]
     const previous = state.runs[index + 1]
-    const recorded = recording.stages[run.stage].run
-    const before = previous ? new Map(recording.stages[previous.stage].run.recommendations.map((r) => [r.career_code, r.rank])) : new Map()
+    const recorded = stages[run.stage].run
+    const before = previous ? new Map(stages[previous.stage].run.recommendations.map((r) => [r.career_code, r.rank])) : new Map()
     const top = (r) => r.recommendations.slice(0, 3).map((x) => x.career_code).join()
     return {
       ...clone(recorded),
       id: run.id,
       created_at: run.created_at,
-      changed: previous !== undefined && top(recorded) !== top(recording.stages[previous.stage].run),
+      changed: previous !== undefined && top(recorded) !== top(stages[previous.stage].run),
       previous_id: previous?.id ?? null,
       recommendations: recorded.recommendations.map((r) => ({ ...r, previous_rank: before.get(r.career_code) ?? null })),
     }

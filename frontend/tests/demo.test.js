@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
+import { CURATED } from '../src/demo/curated.js'
+import { buildCuratedStage } from '../src/demo/curatedStage.js'
 import { DEMO_PASSWORD, createDemoServer } from '../src/demo/server.js'
 
 const recording = JSON.parse(readFileSync(new URL('../src/demo/recording.json', import.meta.url), 'utf8'))
@@ -147,7 +149,7 @@ test('Google sign-in names the account from the Google token and finds it again'
   assert.equal(call('POST', '/auth/google/', { credential: 'not-a-token' }).status, 400)
 })
 
-test('a prepared demo starts signed out with the full profile and both snapshots', () => {
+test('a prepared demo starts signed out with the full profile and one snapshot', () => {
   const { call } = session(memoryStorage(), { prepared: true })
   assert.equal(call('GET', '/profile/').status, 401)
   assert.equal(call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD }).status, 200)
@@ -158,8 +160,8 @@ test('a prepared demo starts signed out with the full profile and both snapshots
   assert.equal(profile.interests, recording.stages.specific.profile.interests)
   assert.equal(call('GET', '/recommendations/?top=10').data.recommendations[0].title, 'Data Scientists')
   const runs = call('GET', '/history/').data.runs
-  assert.equal(runs.length, 2)
-  assert.ok(runs[0].changed && runs[0].created_at > runs[1].created_at)
+  assert.equal(runs.length, 1)
+  assert.equal(runs[0].changed, false)
   assert.equal(call('POST', '/auth/register/', { username: 'sharon.kariuki', password: 'Another-pass-2026' }).status, 400)
 })
 
@@ -167,7 +169,7 @@ test('Google sign-in with the prepared account email reaches the prepared accoun
   const { call } = session(memoryStorage(), { prepared: true })
   const credential = `h.${Buffer.from(JSON.stringify({ sub: '9', email: 'Sharon.Kariuki@strathmore.edu', name: 'Sharon' })).toString('base64url')}.s`
   assert.equal(call('POST', '/auth/google/', { credential }).data.username, 'sharon.kariuki')
-  assert.equal(call('GET', '/history/').data.runs.length, 2)
+  assert.equal(call('GET', '/history/').data.runs.length, 1)
 })
 
 test('resetting a prepared demo returns to the prepared account, and deleting empties it', () => {
@@ -181,4 +183,78 @@ test('resetting a prepared demo returns to the prepared account, and deleting em
   call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD })
   assert.equal(call('DELETE', '/auth/me/', { confirm: 'sharon.kariuki' }).status, 204)
   assert.equal(server.state().account, null)
+})
+
+// ---- Curated, illustrative recommendations for the prepared demo profile ----
+
+function curatedSession() {
+  const { call } = session(memoryStorage(), { prepared: true, curated: CURATED })
+  call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD })
+  return call
+}
+const CODES = CURATED.careers.map((c) => c.code)
+
+test('the curated data describes the recorded demo profile and real skills and careers', () => {
+  assert.deepEqual([...CURATED.profile].sort(), [...recording.stages.specific.profile.skills].sort())
+  assert.equal(new Set(CODES).size, 10)
+  assert.doesNotThrow(() => buildCuratedStage(recording.stages.specific, CURATED, recording.skills))
+  for (const c of CURATED.careers) {
+    assert.ok(['strong', 'good', 'possible'].includes(c.fit), c.code)
+    assert.ok(c.develop.some(([, , level]) => level === 'foundation') && c.develop.some(([, , level]) => level === 'advanced'), c.code)
+    for (const part of ['skills', 'background', 'connection', 'develop']) assert.ok(c.story[part].length > 40, `${c.code} ${part}`)
+  }
+  const reasons = CURATED.careers.map((c) => c.reason)
+  assert.equal(new Set(reasons).size, reasons.length)
+})
+
+test('curated explanations state no experience the demo profile does not have', () => {
+  const text = JSON.stringify(CURATED.careers).toLowerCase()
+  for (const invented of ['internship', 'final-year', 'project you', 'your project', 'years of experience']) {
+    assert.ok(!text.includes(invented), invented)
+  }
+})
+
+test('every page of the prepared demo reads the same curated matches', () => {
+  const call = curatedSession()
+  const top10 = call('GET', '/recommendations/?top=10').data
+  assert.equal(top10.illustrative, true)
+  assert.deepEqual(top10.recommendations.map((r) => r.career_code), CODES)
+  assert.deepEqual(top10.recommendations.slice(0, 3).map((r) => r.title), ['Software Developers', 'Data Scientists', 'Web Developers'])
+  assert.ok(top10.recommendations.every((r) => r.score === null && r.illustrative))
+  assert.deepEqual(call('GET', '/recommendations/?top=4').data.recommendations.map((r) => r.career_code), CODES.slice(0, 4))
+
+  const careers = call('GET', '/careers/').data.careers
+  for (const [i, code] of CODES.entries()) assert.equal(careers.find((c) => c.career_code === code).match.rank, i + 1)
+  const ranks = careers.filter((c) => c.match).map((c) => c.match.rank).sort((a, b) => a - b)
+  assert.deepEqual(ranks, ranks.map((_, i) => i + 1))
+
+  for (const [i, c] of CURATED.careers.entries()) {
+    const detail = call('GET', `/recommendations/${c.code}/`).data
+    assert.equal(detail.rank, i + 1)
+    assert.equal(detail.fit_shown, c.fit)
+    assert.deepEqual(detail.story, c.story)
+    assert.deepEqual(detail.skills_gap.map((g) => g.label), c.develop.map(([label]) => label))
+    assert.deepEqual(detail.skill_contributions.map((s) => s.query), c.skills.map(([query]) => query))
+    assert.equal(call('GET', `/careers/${c.code}/`).data.match.rank, i + 1)
+  }
+
+  const runs = call('GET', '/history/').data.runs
+  assert.deepEqual(runs[0].top.map((t) => t.career_code), CODES.slice(0, 3))
+  const run = call('GET', `/history/${runs[0].id}/`).data
+  assert.deepEqual(run.recommendations.map((r) => r.career_code), CODES)
+})
+
+test('a curated skill to develop can be tracked in the plan', () => {
+  const call = curatedSession()
+  const gap = call('GET', `/recommendations/${CODES[0]}/`).data.skills_gap[0]
+  const items = call('PUT', '/progress/', { skill_id: gap.skill_id, status: 'learning' }).data.skills
+  assert.deepEqual(items.map((p) => p.label), [gap.label])
+})
+
+test('without curated data the demo serves the engine recording unchanged', () => {
+  const { call } = session(memoryStorage(), { prepared: true })
+  call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD })
+  const data = call('GET', '/recommendations/?top=10').data
+  assert.equal(data.illustrative, undefined)
+  assert.deepEqual(data.recommendations.map((r) => r.title), recording.stages.specific.recommendations[10].recommendations.map((r) => r.title))
 })

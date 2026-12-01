@@ -864,6 +864,10 @@ select.field { appearance: auto; }
 .graph-legend .key.uncertain { background: var(--unsure-bg); border: 1px dashed var(--unsure-line); }
 .graph-legend .key.line { height: 0; border-radius: 0; border: 0; border-top: 4px solid var(--bar); opacity: 0.5; }
 
+/* Demo mode only: marks curated, illustrative matches, quietly. */
+.illustrative { color: var(--muted); font-size: 12px; }
+.illustrative-note { margin: -6px 0 10px; color: var(--muted); font-size: 12px; }
+
 /* ---- Why it fits ---- */
 .why-fits { display: grid; gap: 18px; }
 .why-part h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; }

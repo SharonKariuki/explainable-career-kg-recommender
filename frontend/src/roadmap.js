@@ -8,6 +8,11 @@ const TIERS = [
   { key: 'supporting', requirement: 'Supporting', label: 'Supporting skills' },
 ]
 
+const STAGES = [
+  { level: 'foundation', label: 'Foundations to build first' },
+  { level: 'advanced', label: 'Advanced and specialised' },
+]
+
 // have: the student's skills the career uses; gap: skills to build, most important first;
 // statuses: { skill id: 'learning' | 'done' }. Returns the stages that have skills, in order:
 // [{ key, label, done, skills: [{ id, label, side, state, skill }] }].
@@ -21,14 +26,21 @@ export function roadmapSections(have, gap, statuses = {}) {
       skills: have.map((s, i) => ({ id: s.skill_id, label: s.skill_label, side: i % 2 ? 'right' : 'left', state: 'have', skill: s })),
     })
   }
-  const known = new Set(TIERS.map((t) => t.requirement))
-  for (const tier of TIERS) {
-    const last = tier === TIERS[TIERS.length - 1]
-    // A requirement label this file does not know is still shown, in the last stage.
-    const skills = gap
-      .filter((g) => g.requirement === tier.requirement || (last && !known.has(g.requirement)))
-      .map((g) => ({ id: g.skill_id, label: g.label, side: g.skill_type === 'tool' ? 'right' : 'left', state: statuses[g.skill_id] || 'todo', skill: g }))
-    if (skills.length) sections.push({ key: tier.key, label: tier.label, skills })
+  const toBox = (g) => ({ id: g.skill_id, label: g.label, side: g.skill_type === 'tool' ? 'right' : 'left', state: statuses[g.skill_id] || 'todo', skill: g })
+  if (gap.some((g) => g.level)) {
+    // Skills marked foundation or advanced are staged that way: foundations first.
+    for (const stage of STAGES) {
+      const skills = gap.filter((g) => (g.level ?? 'foundation') === stage.level).map(toBox)
+      if (skills.length) sections.push({ key: stage.level, label: stage.label, skills })
+    }
+  } else {
+    const known = new Set(TIERS.map((t) => t.requirement))
+    for (const tier of TIERS) {
+      const last = tier === TIERS[TIERS.length - 1]
+      // A requirement label this file does not know is still shown, in the last stage.
+      const skills = gap.filter((g) => g.requirement === tier.requirement || (last && !known.has(g.requirement))).map(toBox)
+      if (skills.length) sections.push({ key: tier.key, label: tier.label, skills })
+    }
   }
   return sections.map((s) => ({ ...s, done: s.skills.filter((k) => k.state === 'have' || k.state === 'done').length }))
 }

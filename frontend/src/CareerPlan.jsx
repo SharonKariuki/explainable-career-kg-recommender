@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { getProfile, getProgress, saveProfile, setProgress } from './api.js'
 import { Notice, Pill, Progress, Segmented, Status } from './components.jsx'
 import { gapReason } from './explain.js'
-import { PLAN_STATUSES, capitalise, sourceNames, statusMap } from './format.js'
+import { LEVELS, PLAN_STATUSES, capitalise, sourceNames, statusMap } from './format.js'
 import { Icon } from './icons.jsx'
 import Roadmap from './Roadmap.jsx'
 import { roadmapSections } from './roadmap.js'
@@ -20,8 +20,8 @@ const VIEWS = [
 // One skill with its status control. onStatus(next) and onAdd() are async.
 export function PlanRow({ skill, position, status, busy, onStatus, onAdd }) {
   // A ranked skill to build says why it is there; progress items without a requirement show their type only.
-  const why = skill.requirement && (position ? gapReason(skill, position) : skill.requirement)
-  const detail = [capitalise(skill.skill_type || 'skill'), skill.sources && sourceNames(skill.sources), why]
+  const why = skill.why ?? (skill.requirement && (position ? gapReason(skill, position) : skill.requirement))
+  const detail = [LEVELS[skill.level] ?? capitalise(skill.skill_type || 'skill'), !skill.why && skill.sources && sourceNames(skill.sources), why]
   return (
     <li className={`row roadmap-row ${status}`}>
       <span className="av num" aria-label={position ? `Priority ${position}` : undefined}>
@@ -103,9 +103,10 @@ export default function CareerPlan({ title, code, have, gap, matched, onProfileC
 
       {matched ? (
         <Notice icon="bulb" title="Your development priorities" action={code ? { href: `#/careers/${code}/fit`, label: 'Why these skills' } : undefined}>
-          These are the skills to build from “Why it fits”, in the same order: the ones the career needs most come
-          first, and among those, skills particular to this career lead over ones nearly every career needs. Your
-          progress is saved to your account.
+          {gap.some((g) => g.level)
+            ? 'These are the skills to build from “Why it fits”, in the same order: foundations to build first, then advanced and specialised skills for once those are in place.'
+            : 'These are the skills to build from “Why it fits”, in the same order: the ones the career needs most come first, and among those, skills particular to this career lead over ones nearly every career needs.'}
+          {' '}Your progress is saved to your account.
         </Notice>
       ) : (
         <Notice icon="bulb" title="None of your skills link to this career yet">

@@ -5,7 +5,7 @@ import CareerGraph from '../CareerGraph.jsx'
 import CareerPlan from '../CareerPlan.jsx'
 import { Disclosure, Meter, Notice, PageHeader, Pill, SaveButton, Status } from '../components.jsx'
 import { backgroundStory, connectionStory, developStory, skillsStory } from '../explain.js'
-import { CAREER_TABS, capitalise, fitLabel, sourceNames, shownFit } from '../format.js'
+import { CAREER_TABS, LEVELS, capitalise, fitLabel, sourceNames, shownFit } from '../format.js'
 import { Icon } from '../icons.jsx'
 
 // The skills to develop shown before "show more"; the rest keep their order.
@@ -102,7 +102,10 @@ export function MatchDetail({ career }) {
       <section className="hero-card" aria-labelledby="match-heading">
         <h2 className="mono" id="match-heading"><i aria-hidden="true" />Why it suits you</h2>
         <p className="hero-figure">{fitLabel(shownFit(career))}</p>
-        <p className="hero-sub">#{career.rank} of your matches</p>
+        <p className="hero-sub">
+          #{career.rank} of your matches
+          {career.illustrative && <span className="illustrative"> · Illustrative example</span>}
+        </p>
         <p className="hero-reason">{career.reason}</p>
       </section>
 
@@ -114,7 +117,8 @@ export function MatchDetail({ career }) {
       </div>
 
       <HowWeArrived />
-      <TechnicalExplanation career={career} />
+      {/* Illustrative demo matches have no engine scores to show. */}
+      {!career.illustrative && <TechnicalExplanation career={career} />}
     </>
   )
 }
@@ -126,20 +130,20 @@ function WhyItFits({ career }) {
       <h2 id="why-heading">What this match is based on</h2>
       <div className="why-part">
         <h3><Icon name="check" size={16} />Your skills</h3>
-        <p>{skillsStory(career)}</p>
+        <p>{career.story?.skills ?? skillsStory(career)}</p>
       </div>
       <div className="why-part">
         <h3><Icon name="user" size={16} />Your background</h3>
-        <p>{backgroundStory(career)}</p>
+        <p>{career.story?.background ?? backgroundStory(career)}</p>
       </div>
       <div className="why-part">
         <h3><Icon name="graph" size={16} />How your skills connect to this career</h3>
-        <p>{connectionStory(career)}</p>
+        <p>{career.story?.connection ?? connectionStory(career)}</p>
         <CareerGraph career={career} />
       </div>
       <div className="why-part">
         <h3><Icon name="roadmap" size={16} />What to build next, and why</h3>
-        <p>{developStory(career)}</p>
+        <p>{career.story?.develop ?? developStory(career)}</p>
         <p className="panel-foot"><a href={`#/careers/${career.career_code}/plan`}>Track these in your skills plan <Icon name="forward" size={14} /></a></p>
       </div>
     </section>
@@ -222,9 +226,12 @@ function GapRow({ skill, position }) {
       <span className="av num"><span className="visually-hidden">Priority </span>{position}</span>
       <span className="row-main">
         <b>{skill.label}</b>
-        <span className="sub">{capitalise(skill.skill_type)}</span>
+        <span className="sub">{skill.why ?? capitalise(skill.skill_type)}</span>
       </span>
-      <span className="row-value"><Pill>{skill.requirement}</Pill></span>
+      <span className="row-value">
+        {skill.level && <Pill tone={skill.level === 'foundation' ? 'match' : 'neutral'}>{LEVELS[skill.level]}</Pill>}
+        <Pill>{skill.requirement}</Pill>
+      </span>
     </li>
   )
 }
