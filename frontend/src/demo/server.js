@@ -8,7 +8,7 @@
 // a profile picks the stage from the skills entered and fills in the rest of
 // that stage's skills, so the profile, matches and explanations always agree.
 
-const STATE_KEY = 'ajiraguide.state'
+const STATE_KEY = 'ajiraguide.state.2'
 const DETAIL_MISSING = 'That career is not among your recommendations.'
 
 const ok = (data, status = 200) => ({ status, data })
@@ -42,17 +42,36 @@ function googleClaims(credential) {
   }
 }
 
-export function createDemoServer(recording, storage) {
+// The password of the prepared demo account (see createDemoServer's `prepared`).
+export const DEMO_PASSWORD = 'AjiraGuide2026'
+
+const DAY = 24 * 60 * 60 * 1000
+
+// prepared: a new demo starts with the recorded account already set up (full profile, and a
+// snapshot for each stage, a day apart), rather than with no account.
+export function createDemoServer(recording, storage, { prepared = false } = {}) {
   const general = new Set(recording.stages.general.profile.skills.map((s) => s.toLowerCase()))
   const specific = new Set(recording.specific_skills.map((s) => s.toLowerCase()))
   const skillLabels = new Map(recording.skills.map(([id, label]) => [id, label]))
 
+  function startState() {
+    if (!prepared) return emptyState()
+    const at = (daysAgo) => new Date(Date.now() - daysAgo * DAY).toISOString()
+    return {
+      ...emptyState(),
+      account: { ...recording.account, password: DEMO_PASSWORD, has_password: true, google: false, date_joined: at(3) },
+      stage: 'specific',
+      profileAt: at(1),
+      runs: [{ id: 2, stage: 'specific', created_at: at(1) }, { id: 1, stage: 'general', created_at: at(2) }],
+    }
+  }
+
   function load() {
     try {
       const saved = JSON.parse(storage?.getItem(STATE_KEY) ?? 'null')
-      return saved ? { ...emptyState(), ...saved } : emptyState()
+      return saved ? { ...emptyState(), ...saved } : startState()
     } catch {
-      return emptyState()
+      return startState()
     }
   }
 
@@ -67,7 +86,7 @@ export function createDemoServer(recording, storage) {
   }
 
   function reset() {
-    state = emptyState()
+    state = startState()
     persist()
   }
 
@@ -254,7 +273,11 @@ export function createDemoServer(recording, storage) {
     const claims = googleClaims(body?.credential)
     if (!claims?.sub || !claims.email) return invalid({ non_field_errors: ['Google could not confirm that sign-in. Please try again.'] })
     if (claims.email_verified === false) return invalid({ non_field_errors: ['Your Google email address is not verified.'] })
-    if (state.account?.google_sub !== claims.sub) {
+    // Unlike the backend, which links by subject id only, the demo links its prepared
+    // account to the Google account with the same email, so either sign-in reaches it.
+    const sameEmail = state.account && !state.account.google_sub && state.account.email.toLowerCase() === claims.email.toLowerCase()
+    if (sameEmail) Object.assign(state.account, { google: true, google_sub: claims.sub })
+    else if (state.account?.google_sub !== claims.sub) {
       const username = claims.email.split('@')[0].replace(/[^\w.@+-]/g, '').slice(0, 140) || 'user'
       state = {
         ...emptyState(),
@@ -271,7 +294,8 @@ export function createDemoServer(recording, storage) {
       persist()
     } else if (method === 'DELETE') {
       if (body?.confirm !== state.account.username) return invalid({ confirm: ['Type your username exactly to confirm.'] })
-      reset()
+      state = emptyState()
+      persist()
       return ok(null, 204)
     }
     return ok(account())

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { createDemoServer } from '../src/demo/server.js'
+import { DEMO_PASSWORD, createDemoServer } from '../src/demo/server.js'
 
 const recording = JSON.parse(readFileSync(new URL('../src/demo/recording.json', import.meta.url), 'utf8'))
 
@@ -14,8 +14,8 @@ function memoryStorage() {
   return { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => items.set(k, String(v)), removeItem: (k) => items.delete(k) }
 }
 
-function session(storage = memoryStorage()) {
-  const server = createDemoServer(recording, storage)
+function session(storage = memoryStorage(), options = {}) {
+  const server = createDemoServer(recording, storage, options)
   let token = null
   const call = (method, path, body) => {
     const response = server.route(method, path, body, token)
@@ -23,7 +23,7 @@ function session(storage = memoryStorage()) {
     if (path === '/auth/logout/') token = null
     return response
   }
-  return { call, storage }
+  return { call, storage, server }
 }
 
 const register = (call) => call('POST', '/auth/register/', { username: 'sharon.kariuki', password: 'Strathmore-2026', email: 'sharon.kariuki@strathmore.edu', name: 'Sharon Mugure Kariuki' })
@@ -145,4 +145,40 @@ test('Google sign-in names the account from the Google token and finds it again'
   call('POST', '/auth/google/', { credential: token(sharon) })
   assert.equal(call('GET', '/profile/').data.skills.length, recording.stages.specific.profile.skills.length)
   assert.equal(call('POST', '/auth/google/', { credential: 'not-a-token' }).status, 400)
+})
+
+test('a prepared demo starts signed out with the full profile and both snapshots', () => {
+  const { call } = session(memoryStorage(), { prepared: true })
+  assert.equal(call('GET', '/profile/').status, 401)
+  assert.equal(call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD }).status, 200)
+  const account = call('GET', '/auth/me/').data
+  assert.deepEqual([account.name, account.email], ['Sharon Mugure Kariuki', 'sharon.kariuki@strathmore.edu'])
+  const profile = call('GET', '/profile/').data
+  assert.deepEqual(profile.skills, recording.stages.specific.profile.skills)
+  assert.equal(profile.interests, recording.stages.specific.profile.interests)
+  assert.equal(call('GET', '/recommendations/?top=10').data.recommendations[0].title, 'Data Scientists')
+  const runs = call('GET', '/history/').data.runs
+  assert.equal(runs.length, 2)
+  assert.ok(runs[0].changed && runs[0].created_at > runs[1].created_at)
+  assert.equal(call('POST', '/auth/register/', { username: 'sharon.kariuki', password: 'Another-pass-2026' }).status, 400)
+})
+
+test('Google sign-in with the prepared account email reaches the prepared account', () => {
+  const { call } = session(memoryStorage(), { prepared: true })
+  const credential = `h.${Buffer.from(JSON.stringify({ sub: '9', email: 'Sharon.Kariuki@strathmore.edu', name: 'Sharon' })).toString('base64url')}.s`
+  assert.equal(call('POST', '/auth/google/', { credential }).data.username, 'sharon.kariuki')
+  assert.equal(call('GET', '/history/').data.runs.length, 2)
+})
+
+test('resetting a prepared demo returns to the prepared account, and deleting empties it', () => {
+  const { call, server } = session(memoryStorage(), { prepared: true })
+  call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD })
+  call('PUT', '/saved/15-2051.00/')
+  server.reset()
+  assert.equal(server.state().saved.length, 0)
+  assert.equal(server.state().account.username, 'sharon.kariuki')
+  assert.equal(server.state().token, null)
+  call('POST', '/auth/login/', { username: 'sharon.kariuki', password: DEMO_PASSWORD })
+  assert.equal(call('DELETE', '/auth/me/', { confirm: 'sharon.kariuki' }).status, 204)
+  assert.equal(server.state().account, null)
 })
