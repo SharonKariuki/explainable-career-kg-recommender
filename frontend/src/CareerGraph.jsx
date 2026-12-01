@@ -107,9 +107,14 @@ export default function CareerGraph({ career, gapLimit = 5 }) {
         </svg>
       </div>
       <figcaption className="muted">
-        Your skills this career requires, and the top skills to build.
-        <span className="wide-only"> Thicker lines mean the career needs the skill more.</span>
-        {have.some((s) => s.uncertain) && ' A dashed outline marks an uncertain match.'}
+        <span className="graph-key-title">How to read this map of the skills graph</span>
+        <ul className="graph-legend">
+          <li><i className="key have" aria-hidden="true" /><span className="wide-only">Left: </span>your skills this career requires</li>
+          <li><i className="key career" aria-hidden="true" /><span className="wide-only">Centre: </span>the career</li>
+          <li><i className="key build" aria-hidden="true" /><span className="wide-only">Right: </span>the first skills to build, in priority order</li>
+          <li className="wide-only"><i className="key line" aria-hidden="true" />A thicker line: the career needs that skill more</li>
+          {have.some((s) => s.uncertain) && <li><i className="key uncertain" aria-hidden="true" />Dashed outline: an uncertain reading of your wording</li>}
+        </ul>
       </figcaption>
     </figure>
   )

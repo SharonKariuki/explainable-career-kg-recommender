@@ -4,6 +4,7 @@ import { getCareer, getRecommendation } from '../api.js'
 import CareerGraph from '../CareerGraph.jsx'
 import CareerPlan from '../CareerPlan.jsx'
 import { Disclosure, Meter, Notice, PageHeader, Pill, SaveButton, Status } from '../components.jsx'
+import { backgroundStory, connectionStory, developStory, skillsStory } from '../explain.js'
 import { CAREER_TABS, capitalise, fitLabel, sourceNames, shownFit } from '../format.js'
 import { Icon } from '../icons.jsx'
 
@@ -76,6 +77,7 @@ export default function CareerDetailScreen({ code, tab = 'overview' }) {
       {tab === 'plan' && (
         <CareerPlan
           title={profile.title}
+          code={code}
           have={career ? career.skill_contributions : []}
           gap={career ? career.skills_gap : profile.requirements}
           matched={Boolean(career)}
@@ -94,36 +96,87 @@ function NotLinked() {
   )
 }
 
-function openTechnical() {
-  const details = document.getElementById(TECHNICAL_ID)
-  details.open = true
-  details.scrollIntoView()
-  details.querySelector('summary').focus()
-}
-
 export function MatchDetail({ career }) {
   return (
     <>
       <section className="hero-card" aria-labelledby="match-heading">
         <h2 className="mono" id="match-heading"><i aria-hidden="true" />Why it suits you</h2>
         <p className="hero-figure">{fitLabel(shownFit(career))}</p>
-        <p className="hero-sub num">Match score {career.score.toFixed(2)} on a 0 to 1 scale · #{career.rank} of your matches</p>
+        <p className="hero-sub">#{career.rank} of your matches</p>
         <p className="hero-reason">{career.reason}</p>
       </section>
 
-      <div className="button-row">
-        <button type="button" className="btn glass" onClick={openTechnical}>
-          <Icon name="graph" />How this was calculated
-        </button>
-      </div>
+      <WhyItFits career={career} />
 
       <div className="split-2">
         <SkillsYouHave skills={career.skill_contributions} />
         <SkillsToDevelop gap={career.skills_gap} code={career.career_code} />
       </div>
 
+      <HowWeArrived />
       <TechnicalExplanation career={career} />
     </>
+  )
+}
+
+// The four parts of the match in plain language, each restating what the API returned.
+function WhyItFits({ career }) {
+  return (
+    <section className="card panel why-fits" aria-labelledby="why-heading">
+      <h2 id="why-heading">What this match is based on</h2>
+      <div className="why-part">
+        <h3><Icon name="check" size={16} />Your skills</h3>
+        <p>{skillsStory(career)}</p>
+      </div>
+      <div className="why-part">
+        <h3><Icon name="user" size={16} />Your background</h3>
+        <p>{backgroundStory(career)}</p>
+      </div>
+      <div className="why-part">
+        <h3><Icon name="graph" size={16} />How your skills connect to this career</h3>
+        <p>{connectionStory(career)}</p>
+        <CareerGraph career={career} />
+      </div>
+      <div className="why-part">
+        <h3><Icon name="roadmap" size={16} />What to build next, and why</h3>
+        <p>{developStory(career)}</p>
+        <p className="panel-foot"><a href={`#/careers/${career.career_code}/plan`}>Track these in your skills plan <Icon name="forward" size={14} /></a></p>
+      </div>
+    </section>
+  )
+}
+
+// The method, without numbers, for anyone who wants to know how matches are made.
+function HowWeArrived() {
+  return (
+    <section className="card panel">
+      <Disclosure summary="How we arrived at this recommendation">
+        <p>
+          AjiraGuide compares your profile with 24 tech careers described by O*NET, the US occupational database, and
+          ESCO, the European skills classification. Both list the skills and tools each career requires and how much
+          it needs each one.
+        </p>
+        <p>
+          <b>Reading your skills.</b> The skills you type are matched by meaning, not exact words, so “SQL” finds
+          Structured Query Language. When a match is uncertain, we say so and it counts for less.
+        </p>
+        <p>
+          <b>Comparing you with each career.</b> Each career is ranked on four things: how many of your skills it
+          requires, how closely your skills as a whole resemble its description, how near it sits to your skills in a
+          graph that links careers to skills, and, if you added them, how well your studies, interests and experience
+          fit its description. Most of the weight goes to the skills the career requires.
+        </p>
+        <p>
+          <b>Choosing skills to build.</b> Skills the career requires that you have not listed are ordered by how much
+          the career needs them, then by how particular they are to this career, so skills that set it apart come
+          before skills nearly every career uses.
+        </p>
+        <p>
+          <b>What a match means.</b> Matches rank careers against each other for the profile you entered. They are not
+          a measure of how qualified you are or a prediction of success, and they change when your profile does.
+        </p>
+      </Disclosure>
+    </section>
   )
 }
 
@@ -217,7 +270,8 @@ function TechnicalExplanation({ career }) {
   const w = career.weights
   return (
     <section className="card panel">
-      <Disclosure summary="How this match was calculated" id={TECHNICAL_ID} className="technical">
+      <Disclosure summary="Technical details: how the score was calculated" id={TECHNICAL_ID} className="technical">
+        <p className="muted small">For evaluation and inspection: the engine's own figures, unchanged.</p>
         <h3>What the match score means</h3>
         <p>
           The match score runs from 0 to 1 and ranks careers against each other for the skills you listed. It is not a
@@ -254,9 +308,6 @@ function TechnicalExplanation({ career }) {
             <Meter label="Background: how closely your interests, studies and experience match the role's description" value={c.background_similarity} weight={w.background} />
           )}
         </div>
-
-        <h3>Skills graph</h3>
-        <CareerGraph career={career} />
 
         <h3>How your skills were matched</h3>
         <ul className="list">

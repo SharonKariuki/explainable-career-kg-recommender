@@ -855,6 +855,19 @@ select.field { appearance: auto; }
 .career-graph-scroll { overflow-x: auto; }
 .career-graph svg { display: block; width: 100%; min-width: 34rem; height: auto; }
 .career-graph figcaption { font-size: 12px; margin-top: 8px; }
+.graph-key-title { display: block; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
+.graph-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.graph-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.graph-legend .key { display: inline-block; width: 14px; height: 10px; border-radius: 5px; border: 1px solid var(--bar); background: var(--card); }
+.graph-legend .key.career { background: var(--inverse-bg); border-color: var(--inverse-edge); }
+.graph-legend .key.build { border: 1px dashed var(--soft); }
+.graph-legend .key.uncertain { background: var(--unsure-bg); border: 1px dashed var(--unsure-line); }
+.graph-legend .key.line { height: 0; border-radius: 0; border: 0; border-top: 4px solid var(--bar); opacity: 0.5; }
+
+/* ---- Why it fits ---- */
+.why-fits { display: grid; gap: 18px; }
+.why-part h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; }
+.why-part p { margin: 0 0 6px; }
 .career-graph .edge { fill: none; }
 .career-graph .edge.have { stroke: var(--bar); opacity: 0.35; }
 .career-graph .edge.uncertain { stroke: var(--unsure-line); opacity: 0.6; stroke-dasharray: 6 5; }
@@ -1230,7 +1243,6 @@ select.field { appearance: auto; }
   background: var(--amber);
   box-shadow: 0 0 0 3px rgb(255 180 92 / 0.25), 0 0 10px rgb(255 180 92 / 0.8);
 }
-.seg-bar.amber i.on { background: var(--amber); box-shadow: inset 0 0 0 1px rgb(184 110 28 / 0.35); }
 .btn.small.band-solid { height: 38px; }
 
 .dash { display: grid; gap: var(--section-gap); }
@@ -1305,7 +1317,6 @@ a.tile-tag:hover { background: var(--hover-strong); }
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
 }
-.match-score { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 
 .dash-callout {
   align-content: start;
@@ -1338,9 +1349,6 @@ a.tile-tag:hover { background: var(--hover-strong); }
 .tile-row strong { font-size: 13px; }
 a.tile-row { transition: transform 0.18s ease, box-shadow 0.18s ease; }
 a.tile-row:hover { transform: translateY(-2px); box-shadow: var(--row-lift); }
-.seg-bar { flex: none; display: flex; gap: 2.5px; }
-.seg-bar i { width: 4px; height: 15px; border-radius: 2px; background: var(--expected); }
-.seg-bar i.on { background: var(--notice-icon); }
 
 @media (min-width: 760px) {
   .topbar:not(.is-stuck) { padding: 0; }
@@ -1402,7 +1410,6 @@ a.row:hover, a.history-row:hover { transform: translateY(-2px); box-shadow: var(
 .page-header + .card, .page-header + * > .card:first-child, .page-header + * > li:first-child > .card { background: var(--tile-glass); }
 
 /* The match score reads as a bar as well as a number; amber marks the top match. */
-.match-badge-score { display: inline-flex; align-items: center; gap: 8px; }
 
 /* Every primary button carries the landing site's amber arrow disc. */
 .btn.primary:not(:disabled) { padding-right: 8px; }

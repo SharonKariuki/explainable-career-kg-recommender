@@ -48,7 +48,7 @@ export function RunDetail({ run }) {
                 <span className="num rank">#{r.rank}</span>
                 <span className="grow">
                   <a href={`#/careers/${r.career_code}`}><strong>{r.title}</strong></a>
-                  <span className="muted small block">{capitalise(r.domain)} · {capitalise(shownFit(r))} match · score {r.score.toFixed(2)}</span>
+                  <span className="muted small block">{capitalise(r.domain)} · {capitalise(shownFit(r))} match</span>
                 </span>
                 {move && <Pill tone={move.tone}>{move.label}</Pill>}
               </div>

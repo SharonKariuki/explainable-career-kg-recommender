@@ -27,13 +27,12 @@ function detail(changes = {}) {
   return render(MatchDetail, { career: { ...fixture.detail, ...changes } })
 }
 
-test('a match card shows the label, score and reason without the score components', () => {
+test('a match card shows the label and reason without any score', () => {
   const match = fixture.recommendations[0]
   const html = render(MatchCard, { match })
   assert.match(text(html), /Good match/)
-  assert.match(text(html), new RegExp(`Match score ${match.score.toFixed(2)}`))
   assert.ok(text(html).includes(match.reason))
-  assert.doesNotMatch(text(html), /Coverage|Similarity|Proximity|%/)
+  assert.doesNotMatch(text(html), /Match score|\b0\.\d\d\b|Coverage|Similarity|Proximity|%/)
 })
 
 test('a match card labels its rank and lists the matched skills', () => {
@@ -59,14 +58,16 @@ test('uncertain skill readings are named outside the collapsed list', () => {
 test('the career page leads with the match and uses real headings', () => {
   const html = detail()
   assert.match(html, /<section class="hero-card" aria-labelledby="match-heading">/)
-  for (const heading of ['Why it suits you', 'Skills you already have', 'Skills to develop']) {
+  for (const heading of ['Why it suits you', 'What this match is based on', 'Skills you already have', 'Skills to develop']) {
     assert.match(html, new RegExp(`<h2[^>]*>(<i[^>]*></i>)?${heading}</h2>`))
   }
-  assert.ok(html.indexOf('Skills you already have') < html.indexOf('How this match was calculated'))
+  assert.ok(html.indexOf('Skills you already have') < html.indexOf('How we arrived at this recommendation'))
+  assert.ok(html.indexOf('How we arrived at this recommendation') < html.indexOf('Technical details'))
 })
 
 test('three skills to develop come first and the rest keep their order', () => {
-  const html = detail()
+  const page = detail()
+  const html = page.slice(page.indexOf('id="develop-heading"'))
   const before = text(html.slice(0, html.indexOf('Show 7 more')))
   const gap = fixture.detail.skills_gap.map((g) => g.label)
   for (const label of gap.slice(0, 3)) assert.ok(before.includes(label))
@@ -80,12 +81,12 @@ test('the technical evidence is kept, collapsed, with the score limitations', ()
   const html = detail()
   const technical = html.slice(html.indexOf('<details class="disclosure technical"'))
   assert.match(html, /<details class="disclosure technical" id="how-calculated">/)
+  assert.ok(text(technical).includes(`= ${fixture.detail.score.toFixed(2)}`))
   for (const sentence of fixture.detail.explanation) assert.ok(text(technical).includes(sentence))
   assert.match(text(technical), /not a percentage/)
   assert.match(technical, /Coverage: .*weight 70%/)
   assert.match(technical, /Similarity: .*weight 10%/)
   assert.match(technical, /Proximity: .*weight 20%/)
-  assert.match(technical, /<svg[^>]+role="img"/)
   assert.match(text(technical), /O\*NET|ESCO/)
 })
 
@@ -112,4 +113,33 @@ test('a match card falls back to the fit label for responses without fit_shown',
 
 test('the career page headline uses the shown label', () => {
   assert.match(text(detail({ fit: 'strong', fit_shown: 'possible' })), /Possible match/)
+})
+
+const beforeTechnical = (html) => text(html.slice(0, html.indexOf('<details class="disclosure technical"')))
+
+test('outside the technical details the career page shows no raw scores', () => {
+  const shown = beforeTechnical(detail()).replace(/#\d+ of your matches/, '')
+  assert.doesNotMatch(shown, /\b[01]\.\d\d\b|score/i)
+})
+
+test('why it fits explains skills, background, graph connections and skills to build', () => {
+  const html = detail()
+  const story = text(html.slice(html.indexOf('What this match is based on'), html.indexOf('Skills you already have')))
+  for (const heading of ['Your skills', 'Your background', 'How your skills connect to this career', 'What to build next, and why']) {
+    assert.ok(story.includes(heading), heading)
+  }
+  assert.match(story, /2 are core requirements for this career: statistics and Python/)
+  assert.match(story, /not added your education/)
+  assert.match(story, /close to your profile\. The strongest links run through machine learning, statistics and Python/)
+  assert.match(story, /Start with NumPy, Scikit-learn and pandas/)
+  assert.match(story, /How to read this map of the skills graph/)
+  assert.match(html.slice(html.indexOf('What this match is based on')), /<svg[^>]+role="img"/)
+})
+
+test('how we arrived at this recommendation explains the method without numbers', () => {
+  const html = detail()
+  const method = text(html.slice(html.indexOf('How we arrived at this recommendation'), html.indexOf('Technical details')))
+  assert.match(method, /O\*NET/)
+  assert.match(method, /not a measure of how qualified you are/)
+  assert.doesNotMatch(method, /\d\.\d|%/)
 })
