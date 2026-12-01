@@ -12,16 +12,17 @@ try {
 
 const server = createDemoServer(recording, storage, { prepared: true, curated: CURATED })
 
-// Opening the app with ?demo-reset starts the demo again from the prepared account.
+// Opening the app with ?reset starts the demo again from the prepared account; the address
+// is then cleaned, so nothing about it stays on screen.
 const url = new URL(window.location.href)
-if (url.searchParams.has('demo-reset')) {
+if (url.searchParams.has('reset')) {
   server.reset()
   try {
     storage?.removeItem('ajiraguide.token')
   } catch {
     // Nothing stored.
   }
-  url.searchParams.delete('demo-reset')
+  url.searchParams.delete('reset')
   window.history.replaceState(null, '', url)
 }
 
