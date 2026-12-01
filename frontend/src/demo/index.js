@@ -1,5 +1,6 @@
 // Loaded only in demo builds (vite --mode demo): answers API calls from the recording.
 import recording from './recording.json'
+import { CURATED } from './curated.js'
 import { createDemoServer } from './server.js'
 
 let storage = null
@@ -9,7 +10,7 @@ try {
   // Private mode: the demo state lasts until reload.
 }
 
-const server = createDemoServer(recording, storage, { prepared: true })
+const server = createDemoServer(recording, storage, { prepared: true, curated: CURATED })
 
 // Opening the app with ?demo-reset starts the demo again from the prepared account.
 const url = new URL(window.location.href)

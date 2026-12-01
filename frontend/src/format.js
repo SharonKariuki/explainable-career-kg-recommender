@@ -2,6 +2,9 @@
 
 const SOURCES = { onet_skill: 'O*NET rating', onet_tool: 'O*NET tools', esco: 'ESCO' }
 
+// A skill to build may say whether it is a foundation to build first or a specialised next step.
+export const LEVELS = { foundation: 'Foundation', advanced: 'Advanced' }
+
 export function sourceNames(sources) {
   return sources.map((s) => SOURCES[s] || s).join(', ')
 }

@@ -73,3 +73,15 @@ test('a plan with nothing left to build says so', () => {
   const html = renderToStaticMarkup(createElement(Roadmap, { title: 'Data Scientists', sections: roadmapSections(HAVE, []), busy: null, onStatus() {}, onAdd() {} }))
   assert.match(html, /You cover every required skill/)
 })
+
+test('skills marked foundation or advanced are staged foundations first', () => {
+  const gap = [
+    { skill_id: 'a', label: 'A', requirement: 'Important', level: 'advanced' },
+    { skill_id: 'f', label: 'F', requirement: 'Core requirement', level: 'foundation' },
+  ]
+  const sections = roadmapSections([], gap)
+  assert.deepEqual(sections.map((s) => [s.key, s.label, s.skills.map((k) => k.id)]), [
+    ['foundation', 'Foundations to build first', ['f']],
+    ['advanced', 'Advanced and specialised', ['a']],
+  ])
+})

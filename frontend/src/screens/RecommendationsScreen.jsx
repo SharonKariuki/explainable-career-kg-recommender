@@ -43,6 +43,7 @@ export default function RecommendationsScreen() {
   return (
     <>
       {header}
+      {data.illustrative && <p className="illustrative-note">Illustrative example</p>}
 
       <SkillReading matches={data.matches} />
 
