@@ -864,6 +864,14 @@ select.field { appearance: auto; }
 .graph-legend .key.uncertain { background: var(--unsure-bg); border: 1px dashed var(--unsure-line); }
 .graph-legend .key.line { height: 0; border-radius: 0; border: 0; border-top: 4px solid var(--bar); opacity: 0.5; }
 
+/* ---- About this career ---- */
+.about-career h3 { margin: 18px 0 6px; font-size: 15px; }
+.task-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; }
+.about-grid p { margin: 0 0 4px; }
+.about-career .chip a { color: inherit; }
+.about-source { margin-top: 12px; }
+
 /* ---- Why it fits ---- */
 .why-fits { display: grid; gap: 18px; }
 .why-part h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; }

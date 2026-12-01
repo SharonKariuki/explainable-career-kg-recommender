@@ -10,6 +10,7 @@ import { Icon } from '../icons.jsx'
 
 // The skills to develop shown before "show more"; the rest keep their order.
 const NEXT_STEPS = 3
+const ABOUT_TASKS = 5
 const TECHNICAL_ID = 'how-calculated'
 
 // tab: 'fit', 'plan' or nothing for the overview; each has its own address.
@@ -343,6 +344,67 @@ function TechnicalExplanation({ career }) {
   )
 }
 
+// General information about a career from O*NET and ESCO, the same for every student. The first
+// core tasks, job titles and typical preparation show; everything else waits behind a disclosure.
+export function AboutCareer({ description, about }) {
+  const tasks = about?.tasks ?? []
+  const first = tasks.slice(0, ABOUT_TASKS)
+  const rest = tasks.slice(ABOUT_TASKS)
+  return (
+    <section className="card panel about-career" aria-labelledby="about-heading">
+      <h2 id="about-heading">About this career</h2>
+      <p className="explanation-lead">{description}</p>
+      {about && (
+        <>
+          <h3>What they do</h3>
+          <ul className="task-list">
+            {first.map((t) => <li key={t.task}>{t.task}</li>)}
+          </ul>
+          {rest.length > 0 && (
+            <Disclosure summary={`Show all ${tasks.length} tasks`} className="more">
+              <ul className="task-list">
+                {rest.map((t) => <li key={t.task}>{t.task}</li>)}
+              </ul>
+            </Disclosure>
+          )}
+
+          <div className="about-grid">
+            <div>
+              <h3>Job titles in this field</h3>
+              <ul className="chips">
+                {about.titles.map((t) => <li key={t} className="chip tag">{t}</li>)}
+              </ul>
+            </div>
+            <div>
+              <h3>Typical preparation</h3>
+              <p>{about.preparation.education}</p>
+              <p className="muted small">{about.preparation.name}. Requirements vary by employer and country.</p>
+            </div>
+          </div>
+
+          <Disclosure summary="More about this career">
+            <h3>Knowledge it draws on most</h3>
+            <ul className="chips">
+              {about.knowledge.map((k) => <li key={k} className="chip tag">{k}</li>)}
+            </ul>
+            {about.related.length > 0 && (
+              <>
+                <h3>Related careers</h3>
+                <ul className="chips">
+                  {about.related.map((r) => (
+                    <li key={r.career_code} className="chip tag"><a href={`#/careers/${r.career_code}`}>{r.title}</a></li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Disclosure>
+          <p className="muted small about-source">Source: {about.sources}. Tasks and preparation describe the occupation in general, as O*NET records it.</p>
+        </>
+      )}
+    </section>
+  )
+}
+
 // What the career is and what it asks for, from the knowledge graph; the same for every student
 // except the line saying how it fits them.
 function Overview({ profile, career }) {
@@ -356,10 +418,7 @@ function Overview({ profile, career }) {
         <NotLinked />
       )}
 
-      <section className="card panel" aria-labelledby="about-heading">
-        <h2 id="about-heading">About this career</h2>
-        <p className="explanation-lead">{profile.description}</p>
-      </section>
+      <AboutCareer description={profile.description} about={profile.about} />
 
       <div className="split-2">
         <section className="card panel">

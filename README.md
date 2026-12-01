@@ -134,6 +134,7 @@ python -m pipeline.onet         # occupations, rated skills and tools
 python -m pipeline.esco         # ESCO skills linked through the crosswalk
 python -m pipeline.embeddings   # skill label embeddings -> data/cache/ (first run downloads the model)
 python -m pipeline.mapping      # which ESCO skills are the same as an O*NET skill
+python -m pipeline.about        # tasks, job titles, preparation and related careers per career
 ```
 
 | File | Contents |
@@ -145,6 +146,7 @@ python -m pipeline.mapping      # which ESCO skills are the same as an O*NET ski
 | `esco_occupation_skills.csv` | ESCO skills per occupation, weighted by how consistently they are required |
 | `esco_skills.csv` | ESCO skill labels, types and alternative labels |
 | `esco_onet_map.csv` | Each ESCO skill's closest O*NET skill; `merged` when similarity is at least 0.90 or the pair is in the hand-checked list in `mapping.py` |
+| `career_about.json` | Per career: O*NET tasks (core first), job titles (O*NET, topped up from ESCO), job zone and its education wording, top knowledge areas, related in-scope careers |
 
 O*NET is licensed under CC BY 4.0 by the U.S. Department of Labor, Employment and
 Training Administration. ESCO is published by the European Commission.
